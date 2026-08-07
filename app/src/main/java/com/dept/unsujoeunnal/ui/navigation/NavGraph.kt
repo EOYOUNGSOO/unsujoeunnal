@@ -32,7 +32,9 @@ fun UnsujoeunnalNavGraph(
         navController = navController,
         startDestination = startDestination
     ) {
-        composable(Routes.ONBOARDING) { OnboardingScreen() }
+        composable(Routes.ONBOARDING) {
+            OnboardingScreen(navController = navController)
+        }
         composable(Routes.HOME) { HomeScreen() }
 
         composable(Routes.PARTICIPANT_SELECT) { ParticipantSelectScreen() }
