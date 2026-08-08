@@ -58,9 +58,6 @@ import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import com.dept.unsujoeunnal.ui.components.AppScaffold
 import com.dept.unsujoeunnal.ui.navigation.Routes
-import com.dept.unsujoeunnal.ui.theme.InkBrown
-import com.dept.unsujoeunnal.ui.theme.PastelCoral
-import com.dept.unsujoeunnal.ui.theme.SurfaceCreamCard
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -187,17 +184,17 @@ fun CharacterSelectScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .background(
                                 if (isDragging) {
-                                    PastelCoral.copy(alpha = 0.45f)
+                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
                                 } else {
-                                    SurfaceCreamCard
+                                    MaterialTheme.colorScheme.surface
                                 }
                             )
                             .border(
                                 width = 1.dp,
                                 color = if (isDragging) {
-                                    PastelCoral.copy(alpha = 0.7f)
+                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
                                 } else {
-                                    InkBrown.copy(alpha = 0.28f)
+                                    MaterialTheme.colorScheme.outline
                                 },
                                 shape = RoundedCornerShape(10.dp)
                             )

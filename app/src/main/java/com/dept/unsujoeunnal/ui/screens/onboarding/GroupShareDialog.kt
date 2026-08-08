@@ -23,12 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.dept.unsujoeunnal.ui.theme.InkBrown
-import com.dept.unsujoeunnal.ui.theme.SurfaceCreamCard
 import com.dept.unsujoeunnal.utils.QrCodeGenerator
 
 @Composable
@@ -41,15 +40,16 @@ fun GroupShareDialog(
     val qrBitmap = remember(groupCode) {
         QrCodeGenerator.generate(groupCode)
     }
+    val scheme = MaterialTheme.colorScheme
 
     AlertDialog(
         onDismissRequest = onConfirm,
-        containerColor = SurfaceCreamCard,
+        containerColor = scheme.surface,
         title = {
             Text(
                 text = "그룹이 생성되었습니다",
                 style = MaterialTheme.typography.titleLarge,
-                color = InkBrown
+                color = scheme.onSurface
             )
         },
         text = {
@@ -61,18 +61,18 @@ fun GroupShareDialog(
                 Text(
                     text = "아래 코드를 부서원에게 공유하세요",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = InkBrown
+                    color = scheme.onSurface
                 )
                 Text(
                     text = groupCode,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = InkBrown
+                    color = scheme.onSurface
                 )
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SurfaceCreamCard)
+                        .background(Color.White)
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -90,7 +90,7 @@ fun GroupShareDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = InkBrown
+                        contentColor = scheme.onSurface
                     )
                 ) {
                     Text("코드 복사")
@@ -101,8 +101,8 @@ fun GroupShareDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = scheme.secondary,
+                    contentColor = scheme.onSecondary
                 )
             ) {
                 Text("확인")

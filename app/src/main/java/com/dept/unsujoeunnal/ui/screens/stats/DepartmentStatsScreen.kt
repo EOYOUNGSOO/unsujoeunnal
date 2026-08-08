@@ -291,7 +291,7 @@ private fun StatsMemberCard(index: Int, row: MemberWinStatRow) {
                     Text(
                         text = row.winDatesLabel,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -303,7 +303,8 @@ private fun StatsMemberCard(index: Int, row: MemberWinStatRow) {
                 )
                 Text(
                     text = amountText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -379,7 +380,7 @@ private fun ResultsTabContent(
                                 Text(
                                     text = dateLabel,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(
@@ -431,7 +432,7 @@ private fun SessionParticipantsDetail(
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = when {
@@ -444,7 +445,7 @@ private fun SessionParticipantsDetail(
                     color = if (isWinner) {
                         MaterialTheme.colorScheme.secondary
                     } else {
-                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
             }

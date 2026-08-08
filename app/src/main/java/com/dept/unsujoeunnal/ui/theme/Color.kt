@@ -37,11 +37,6 @@ val CARD_ACCENT_PALETTE = listOf(
     PastelMint, PastelLavender, PastelPeach, PastelSky
 )
 
-private val CARD_ACCENT_PALETTE_DARK = listOf(
-    PastelBlueDark, PastelPinkDark, PastelYellowDark, PastelCoralDark,
-    PastelMintDark, PastelLavenderDark, PastelPeachDark, PastelSkyDark
-)
-
 /** 다크모드 유지용 */
 val BackgroundDark = Color(0xFF12151C)
 val SurfaceDark = Color(0xFF1C2230)
@@ -69,7 +64,3 @@ fun themedPastel(light: Color): Color {
         else -> light
     }
 }
-
-@Composable
-fun themedCardAccentPalette(): List<Color> =
-    if (isSystemInDarkTheme()) CARD_ACCENT_PALETTE_DARK else CARD_ACCENT_PALETTE

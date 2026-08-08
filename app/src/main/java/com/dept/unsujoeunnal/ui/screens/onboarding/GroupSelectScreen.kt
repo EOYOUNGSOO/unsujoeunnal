@@ -36,7 +36,6 @@ import com.dept.unsujoeunnal.ui.components.AppScaffold
 import com.dept.unsujoeunnal.ui.components.PastelListCard
 import com.dept.unsujoeunnal.ui.navigation.Routes
 import com.dept.unsujoeunnal.ui.theme.CARD_ACCENT_PALETTE
-import com.dept.unsujoeunnal.ui.theme.InkBrown
 import kotlinx.coroutines.launch
 
 @Composable
@@ -168,7 +167,7 @@ private fun GroupSelectRow(
                 Text(
                     text = group.groupName.ifBlank { "이름 없는 부서방" },
                     style = MaterialTheme.typography.titleLarge,
-                    color = InkBrown,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -180,13 +179,13 @@ private fun GroupSelectRow(
                         if (isActive) append(" · 현재")
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = InkBrown.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
                 text = "입장",
                 style = MaterialTheme.typography.labelLarge,
-                color = InkBrown
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

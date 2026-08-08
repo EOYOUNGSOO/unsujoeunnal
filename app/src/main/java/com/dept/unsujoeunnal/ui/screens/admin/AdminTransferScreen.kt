@@ -53,7 +53,6 @@ import com.dept.unsujoeunnal.data.repository.MemberRepository
 import com.dept.unsujoeunnal.data.repository.TransferIssue
 import com.dept.unsujoeunnal.ui.components.rememberIsAdmin
 import com.dept.unsujoeunnal.ui.navigation.Routes
-import com.dept.unsujoeunnal.ui.theme.InkBrown
 import com.dept.unsujoeunnal.ui.theme.PastelYellow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
@@ -226,19 +225,19 @@ fun AdminTransferScreen(
                     Text(
                         text = "이관코드",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = InkBrown
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = issue.code,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkBrown
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "대상: ${issue.targetName}",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = InkBrown
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = if (remainingMs > 0) {
@@ -247,13 +246,13 @@ fun AdminTransferScreen(
                             "코드가 만료되었습니다. 재발급하세요."
                         },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = if (remainingMs > 0) InkBrown else MaterialTheme.colorScheme.error
+                        color = if (remainingMs > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "이 코드를 승계 대상에게만 직접 전달하세요.",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = InkBrown.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

@@ -53,7 +53,6 @@ import com.dept.unsujoeunnal.data.repository.TagRepository
 import com.dept.unsujoeunnal.game.LadderPathGenerator
 import com.dept.unsujoeunnal.ui.navigation.Routes
 import com.dept.unsujoeunnal.ui.theme.CARD_ACCENT_PALETTE
-import com.dept.unsujoeunnal.ui.theme.InkBrown
 import com.dept.unsujoeunnal.utils.isValidGameName
 import com.dept.unsujoeunnal.utils.previewPerWinnerAmount
 import kotlinx.coroutines.flow.flowOf
@@ -140,7 +139,7 @@ fun WinnerConfigScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PastelListCard(accentColor = CARD_ACCENT_PALETTE[0]) {
-                Text("당첨 인원", style = MaterialTheme.typography.titleLarge, color = InkBrown)
+                Text("당첨 인원", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -150,7 +149,7 @@ fun WinnerConfigScreen(
                         onClick = { viewModel.setWinnerCount(winnerCount - 1) },
                         enabled = winnerCount > minWinners
                     ) { Text("−") }
-                    Text("$winnerCount", style = MaterialTheme.typography.titleLarge, color = InkBrown)
+                    Text("$winnerCount", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     OutlinedButton(
                         onClick = { viewModel.setWinnerCount(winnerCount + 1) },
                         enabled = winnerCount < maxWinners
@@ -162,7 +161,7 @@ fun WinnerConfigScreen(
                 Text(
                     "금액 할당 시점",
                     style = MaterialTheme.typography.titleLarge,
-                    color = InkBrown
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -201,7 +200,7 @@ fun WinnerConfigScreen(
                             "당첨자 확정 후(예: 커피 구매 후) 결과 화면에서 금액을 할당합니다."
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = InkBrown.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -211,7 +210,7 @@ fun WinnerConfigScreen(
                     Text(
                         "분배모드",
                         style = MaterialTheme.typography.titleLarge,
-                        color = InkBrown
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,7 +239,7 @@ fun WinnerConfigScreen(
                             PrizeMode.INDIVIDUAL -> "당첨자마다 선택한 금액을 각각 받습니다."
                         },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = InkBrown.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp)
                     )
 
@@ -251,7 +250,7 @@ fun WinnerConfigScreen(
                             PrizeMode.INDIVIDUAL -> "1인당 금액"
                         },
                         style = MaterialTheme.typography.titleLarge,
-                        color = InkBrown
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     FlowRow(
@@ -339,7 +338,7 @@ fun WinnerConfigScreen(
             }
 
             PastelListCard(accentColor = CARD_ACCENT_PALETTE[3]) {
-                Text("목적태그", style = MaterialTheme.typography.titleLarge, color = InkBrown)
+                Text("목적태그", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -398,11 +397,11 @@ fun WinnerConfigScreen(
                     Text(
                         "게임명",
                         style = MaterialTheme.typography.titleLarge,
-                        color = InkBrown,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { isEditingGameName = !isEditingGameName }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "게임명 수정", tint = InkBrown)
+                        Icon(Icons.Filled.Edit, contentDescription = "게임명 수정", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

@@ -46,10 +46,7 @@ import com.dept.unsujoeunnal.data.local.UserPreferences
 import com.dept.unsujoeunnal.data.repository.MemberRepository
 import com.dept.unsujoeunnal.ui.navigation.Routes
 import com.dept.unsujoeunnal.ui.theme.DeviceLayoutType
-import com.dept.unsujoeunnal.ui.theme.InkBrown
 import com.dept.unsujoeunnal.ui.theme.LocalWindowSizeClass
-import com.dept.unsujoeunnal.ui.theme.PastelCoral
-import com.dept.unsujoeunnal.ui.theme.SurfaceCreamCard
 import com.dept.unsujoeunnal.ui.theme.toDeviceLayoutType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -193,16 +190,16 @@ fun ParticipantSelectScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = PastelCoral,
-                                    selectedLabelColor = InkBrown,
-                                    containerColor = SurfaceCreamCard,
-                                    labelColor = InkBrown
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = isSelected,
-                                    borderColor = InkBrown.copy(alpha = 0.35f),
-                                    selectedBorderColor = PastelCoral,
+                                    borderColor = MaterialTheme.colorScheme.outline,
+                                    selectedBorderColor = MaterialTheme.colorScheme.secondary,
                                     borderWidth = 1.dp,
                                     selectedBorderWidth = 1.dp
                                 )
