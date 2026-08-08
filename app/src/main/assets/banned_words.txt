@@ -1,0 +1,19 @@
+# 금칙어 폴백 목록 (Firestore config/bannedWords 가 없을 때 사용)
+# 한 줄에 한 단어. # 으로 시작하면 주석.
+# 실제 운영 목록은 Firestore config/bannedWords.words 로 원격 관리하세요.
+시발
+씨발
+병신
+지랄
+개새끼
+병신아
+미친놈
+미친년
+꺼져
+닥쳐
+졸라
+존나
+좆
+새끼
+개같
+병신같

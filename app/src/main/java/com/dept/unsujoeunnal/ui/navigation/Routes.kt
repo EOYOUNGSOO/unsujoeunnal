@@ -2,9 +2,13 @@ package com.dept.unsujoeunnal.ui.navigation
 
 object Routes {
     const val ONBOARDING = "onboarding"
+    const val GROUP_SELECT = "group_select"
     const val HOME = "home"
 
+    /** 게임 진행 하위 그래프 (공유 GameSessionViewModel 스코프) */
+    const val GAME = "game"
     const val PARTICIPANT_SELECT = "participant_select"
+    const val CHARACTER_SELECT = "character_select"
     const val WINNER_CONFIG = "winner_config"
     const val LADDER_GAME = "ladder_game"
     const val RESULT = "result"
@@ -16,6 +20,7 @@ object Routes {
     const val MEMBER_MANAGE = "member_manage"
     const val ADMIN_TRANSFER = "admin_transfer"
     const val BECOME_ADMIN = "become_admin"
+    const val PRIZE_PRESET_MANAGE = "prize_preset_manage"
 
     const val COMMENT = "comment"
     const val SETTINGS = "settings"

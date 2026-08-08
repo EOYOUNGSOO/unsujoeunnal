@@ -1,0 +1,148 @@
+package com.dept.unsujoeunnal.data.repository
+
+import com.dept.unsujoeunnal.data.model.GameSessionData
+import com.dept.unsujoeunnal.data.model.GameSessionSummary
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.tasks.await
+
+class GameSessionRepository(
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val authRepository: AuthRepository = AuthRepository(auth)
+) {
+    suspend fun uploadGameSession(
+        groupCode: String,
+        session: GameSessionData
+    ): Result<String> {
+        return try {
+            val uidResult = authRepository.ensureAnonymousSignIn()
+            val uid = uidResult.getOrElse { return Result.failure(it) }
+                .ifBlank { return Result.failure(IllegalStateException("익명 인증 uid가 없습니다.")) }
+
+            val ref = firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .add(
+                    mapOf(
+                        "gameName" to session.gameName,
+                        "playedAt" to FieldValue.serverTimestamp(),
+                        "participantIds" to session.participantIds,
+                        "characterMap" to session.characterMap,
+                        "winnerCount" to session.winnerCount,
+                        "prizeMode" to session.prizeMode.name,
+                        "amounts" to session.amounts.map { (memberId, amount) ->
+                            mapOf("memberId" to memberId, "amount" to amount)
+                        },
+                        "winnerIds" to session.winnerIds,
+                        "tagId" to session.tagId,
+                        "createdByUid" to uid
+                    )
+                ).await()
+            Result.success(ref.id)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** 결과 화면에서 금액 확정 시 기존 세션의 금액만 갱신 */
+    suspend fun updateGameSessionAmounts(
+        groupCode: String,
+        sessionId: String,
+        amounts: List<Pair<String, Int>>,
+        prizeMode: com.dept.unsujoeunnal.data.model.PrizeMode
+    ): Result<Unit> {
+        return try {
+            if (groupCode.isBlank() || sessionId.isBlank()) {
+                return Result.failure(IllegalArgumentException("세션 정보가 없습니다."))
+            }
+            firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .document(sessionId)
+                .set(
+                    mapOf(
+                        "prizeMode" to prizeMode.name,
+                        "amounts" to amounts.map { (memberId, amount) ->
+                            mapOf("memberId" to memberId, "amount" to amount)
+                        }
+                    ),
+                    SetOptions.merge()
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * 최신순 세션 페이징. [observeRecentSessions]는 누적 목록 Flow를 반환하고,
+     * [RecentSessionsController.loadMore]로 다음 페이지를 요청한다.
+     */
+    fun observeRecentSessions(
+        groupCode: String,
+        pageSize: Int = 20
+    ): Pair<Flow<List<GameSessionSummary>>, RecentSessionsController> {
+        val controller = RecentSessionsController(firestore, groupCode, pageSize)
+        return controller.sessions to controller
+    }
+}
+
+class RecentSessionsController(
+    private val firestore: FirebaseFirestore,
+    private val groupCode: String,
+    private val pageSize: Int
+) {
+    private val _sessions = MutableStateFlow<List<GameSessionSummary>>(emptyList())
+    val sessions = _sessions.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading = _isLoading.asStateFlow()
+
+    private val _endReached = MutableStateFlow(false)
+    val endReached = _endReached.asStateFlow()
+
+    private var lastDoc: DocumentSnapshot? = null
+
+    suspend fun loadMore() {
+        if (_isLoading.value || _endReached.value || groupCode.isBlank()) return
+        _isLoading.value = true
+        try {
+            var query: Query = firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .orderBy("playedAt", Query.Direction.DESCENDING)
+                .limit(pageSize.toLong())
+            lastDoc?.let { query = query.startAfter(it) }
+
+            val snap = query.get().await()
+            if (snap.isEmpty) {
+                _endReached.value = true
+            } else {
+                val page = snap.documents.map { it.toSessionSummary() }
+                _sessions.update { it + page }
+                lastDoc = snap.documents.lastOrNull()
+                if (snap.size() < pageSize) {
+                    _endReached.value = true
+                }
+            }
+        } finally {
+            _isLoading.value = false
+        }
+    }
+
+    fun reset() {
+        lastDoc = null
+        _sessions.value = emptyList()
+        _endReached.value = false
+        _isLoading.value = false
+    }
+}

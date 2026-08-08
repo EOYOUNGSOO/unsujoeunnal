@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /groups/{groupCode} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasAll(['groupName','adminToken','createdAt'])
+                    && request.resource.data.groupName is string
+                    && request.resource.data.groupName.size() > 0;
+      allow update: if request.auth != null && (
+        // 일반 관리자 편집(이관코드 발급, 옵트인 토글 등): adminToken 값 불변
+        request.resource.data.adminToken == resource.data.adminToken
+        ||
+        // 관리자 이관 승계: 유효한(만료 전) 이관코드가 걸려 있던 경우에만 새 토큰으로 교체 허용
+        (resource.data.transferCode != null
+          && resource.data.transferExpiresAt > request.time
+          && request.resource.data.transferCode == null)
+      );
+      allow delete: if false; // 그룹 삭제는 앱 기능으로 제공하지 않음(운영자 수동 처리)
+    }
+
+    match /groups/{groupCode}/members/{name} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && exists(/databases/$(database)/documents/groups/$(groupCode));
+    }
+
+    match /groups/{groupCode}/characterPresets/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && exists(/databases/$(database)/documents/groups/$(groupCode));
+    }
+
+    match /groups/{groupCode}/prizePresets/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && exists(/databases/$(database)/documents/groups/$(groupCode));
+    }
+
+    match /groups/{groupCode}/tags/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && exists(/databases/$(database)/documents/groups/$(groupCode));
+    }
+
+    match /groups/{groupCode}/gameSessions/{sessionId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasAll(['playedAt','participantIds','winnerIds'])
+                    && request.resource.data.createdByUid == request.auth.uid;
+      // 결정 후 금액 할당: 생성자만 amounts/prizeMode 수정 허용 (그 외 필드 불변)
+      allow update: if request.auth != null
+                    && resource.data.createdByUid == request.auth.uid
+                    && request.resource.data.createdByUid == resource.data.createdByUid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['amounts', 'prizeMode']);
+      allow delete: if false;
+    }
+
+    match /groups/{groupCode}/comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.anonymousUid == request.auth.uid
+                    && request.resource.data.content is string
+                    && request.resource.data.content.size() > 0
+                    && request.resource.data.content.size() <= 200;
+      allow delete: if request.auth != null
+                    && resource.data.anonymousUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /config/bannedWords {
+      allow read: if true;
+      allow write: if false; // 콘솔에서 관리자가 수동으로만 갱신
+    }
+  }
+}

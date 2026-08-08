@@ -7,38 +7,53 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/**
+ * 파스텔 두들 라이트 테마.
+ * primary는 잉크브라운으로 텍스트·아웃라인 대비(WCAG AA)를 확보하고,
+ * 카드/면 강조는 Pastel* / primaryContainer 로 표현합니다.
+ */
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryNavy,
-    onPrimary = Color.White,
-    primaryContainer = PrimaryLight,
-    onPrimaryContainer = Color.White,
-    secondary = AccentAmber,
-    onSecondary = Color.White,
-    secondaryContainer = AccentDark,
-    onSecondaryContainer = Color.White,
-    background = BackgroundLightGray,
-    onBackground = TextDark,
-    surface = Color.White,
-    onSurface = TextDark
+    primary = InkBrown,
+    onPrimary = SurfaceCreamCard,
+    primaryContainer = PastelBlue,
+    onPrimaryContainer = InkBrown,
+    secondary = PastelCoral,
+    onSecondary = InkBrown,
+    secondaryContainer = PastelPeach,
+    onSecondaryContainer = InkBrown,
+    tertiary = PastelMint,
+    onTertiary = InkBrown,
+    background = BackgroundCream,
+    onBackground = InkBrown,
+    surface = SurfaceCreamCard,
+    onSurface = InkBrown,
+    onSurfaceVariant = TextMuted,
+    surfaceVariant = Color(0xFFF0E6D8),
+    outline = InkBrown.copy(alpha = 0.28f),
+    error = Color(0xFFB3261E),
+    onError = Color.White
 )
 
-// 다크모드는 후속 버전 검토 항목 — 오늘은 라이트와 동일 값으로 임시 대체
-private val DarkColorScheme = LightColorScheme.let {
-    darkColorScheme(
-        primary = it.primary,
-        onPrimary = it.onPrimary,
-        primaryContainer = it.primaryContainer,
-        onPrimaryContainer = it.onPrimaryContainer,
-        secondary = it.secondary,
-        onSecondary = it.onSecondary,
-        secondaryContainer = it.secondaryContainer,
-        onSecondaryContainer = it.onSecondaryContainer,
-        background = it.background,
-        onBackground = it.onBackground,
-        surface = it.surface,
-        onSurface = it.onSurface
-    )
-}
+/** 다크모드는 기존 값 유지 — 크래시 없이 동작만 보장 */
+private val DarkColorScheme = darkColorScheme(
+    primary = PrimaryOnDark,
+    onPrimary = Color(0xFF0D1B2A),
+    primaryContainer = PrimaryNavy,
+    onPrimaryContainer = TextLight,
+    secondary = AccentAmber,
+    onSecondary = Color(0xFF1A1205),
+    secondaryContainer = AccentDark,
+    onSecondaryContainer = TextLight,
+    background = BackgroundDark,
+    onBackground = TextLight,
+    surface = SurfaceDark,
+    onSurface = TextLight,
+    onSurfaceVariant = TextMutedLight,
+    surfaceVariant = SurfaceVariantDark,
+    outline = Color(0xFF5A6478),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
+)
 
 @Composable
 fun UnsujoeunnalTheme(
