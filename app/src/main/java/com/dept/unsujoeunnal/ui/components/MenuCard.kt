@@ -23,7 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dept.unsujoeunnal.ui.theme.CARD_ACCENT_PALETTE
+import com.dept.unsujoeunnal.ui.theme.themedCardAccentPalette
+import com.dept.unsujoeunnal.ui.theme.themedPastel
 
 data class MenuCardSpec(
     val label: String,
@@ -45,14 +46,16 @@ fun MenuCardGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(items) { spec ->
+            val accent = themedPastel(spec.accentColor)
             Card(
                 onClick = spec.onClick,
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = spec.accentColor.copy(alpha = 0.18f)
+                    containerColor = accent.copy(alpha = 0.22f),
+                    contentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                border = BorderStroke(1.5.dp, spec.accentColor.copy(alpha = 0.5f)),
+                border = BorderStroke(1.5.dp, accent.copy(alpha = 0.55f)),
                 modifier = Modifier.aspectRatio(1f)
             ) {
                 Column(
@@ -77,10 +80,13 @@ fun MenuCardGrid(
 }
 
 /** 팔레트 순환 액센트를 붙인 메뉴 스펙 목록 */
-fun List<MenuCardSpec>.withCyclingAccents(): List<MenuCardSpec> =
-    mapIndexed { i, spec ->
-        spec.copy(accentColor = CARD_ACCENT_PALETTE[i % CARD_ACCENT_PALETTE.size])
+@Composable
+fun List<MenuCardSpec>.withCyclingAccents(): List<MenuCardSpec> {
+    val palette = themedCardAccentPalette()
+    return mapIndexed { i, spec ->
+        spec.copy(accentColor = palette[i % palette.size])
     }
+}
 
 @Composable
 fun MenuCardEmojiIcon(emoji: String) {

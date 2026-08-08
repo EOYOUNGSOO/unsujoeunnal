@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dept.unsujoeunnal.ui.theme.SurfaceCreamCard
+import com.dept.unsujoeunnal.ui.theme.themedPastel
 
 @Composable
 fun PastelListCard(
@@ -36,9 +36,13 @@ fun PastelListCard(
     contentPadding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = CardDefaults.cardColors(containerColor = SurfaceCreamCard)
+    val accent = themedPastel(accentColor)
+    val colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    )
     val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    val border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f))
+    val border = BorderStroke(1.2.dp, accent.copy(alpha = 0.65f))
     val body: @Composable () -> Unit = {
         Column(
             modifier = Modifier.padding(contentPadding),
@@ -74,14 +78,16 @@ fun WideActionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accent = themedPastel(accentColor)
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = accentColor.copy(alpha = 0.22f)
+            containerColor = accent.copy(alpha = 0.22f),
+            contentColor = MaterialTheme.colorScheme.onBackground
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.55f)),
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.55f)),
         modifier = modifier
             .fillMaxWidth()
             .height(72.dp)

@@ -34,7 +34,10 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-/** 다크모드는 기존 값 유지 — 크래시 없이 동작만 보장 */
+/**
+ * 다크모드: 배경·서피스는 어둡게, on* 는 밝은 글자로 대비 확보.
+ * 카드는 surface를 쓰고 PastelListCard 등에서 contentColor=onSurface를 명시합니다.
+ */
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryOnDark,
     onPrimary = Color(0xFF0D1B2A),
@@ -44,6 +47,8 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = Color(0xFF1A1205),
     secondaryContainer = AccentDark,
     onSecondaryContainer = TextLight,
+    tertiary = PastelMintDark,
+    onTertiary = TextLight,
     background = BackgroundDark,
     onBackground = TextLight,
     surface = SurfaceDark,
