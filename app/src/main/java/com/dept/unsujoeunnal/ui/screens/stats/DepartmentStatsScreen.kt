@@ -1,5 +1,6 @@
 package com.dept.unsujoeunnal.ui.screens.stats
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,10 +53,11 @@ import com.dept.unsujoeunnal.ui.theme.PastelBlue
 import com.dept.unsujoeunnal.ui.theme.PastelLavender
 import com.dept.unsujoeunnal.ui.theme.PastelMint
 import com.dept.unsujoeunnal.ui.theme.PastelSky
+import com.dept.unsujoeunnal.utils.AppZoneId
 import com.dept.unsujoeunnal.utils.Period
+import com.dept.unsujoeunnal.utils.buildGameResultShareText
 import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private enum class StatsSortColumn {
@@ -330,7 +333,7 @@ private fun ResultsTabContent(
     val sessions by sessionsFlow.collectAsState(initial = emptyList())
 
     val dateFmt = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { AppZoneId }
 
     if (sessions.isEmpty()) {
         Text(
@@ -419,12 +422,47 @@ private fun SessionParticipantsDetail(
     session: GameSessionSummary,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = "참가 부서원",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
+    val shareText = remember(
+        session.id,
+        session.gameName,
+        session.participantIds,
+        session.winnerIds,
+        session.amountByMember,
+        session.characterMap
+    ) {
+        buildGameResultShareText(
+            gameName = session.gameName,
+            participants = session.participantIds,
+            winners = session.winnerIds,
+            characters = session.characterMap,
+            amountByMember = session.amountByMember
         )
+    }
+
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "참가 부서원",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "결과 공유"))
+                }
+            ) {
+                Text("공유")
+            }
+        }
         Spacer(modifier = Modifier.height(8.dp))
         session.participantIds.forEach { name ->
             val isWinner = name in session.winnerIds

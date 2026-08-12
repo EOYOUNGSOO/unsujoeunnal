@@ -55,6 +55,7 @@ import com.dept.unsujoeunnal.ui.theme.PastelBlue
 import com.dept.unsujoeunnal.ui.theme.PastelYellow
 import com.dept.unsujoeunnal.utils.SoundEffect
 import com.dept.unsujoeunnal.utils.SoundPlayer
+import com.dept.unsujoeunnal.utils.buildGameResultShareText
 import com.dept.unsujoeunnal.utils.calculateAmounts
 import com.dept.unsujoeunnal.utils.previewPerWinnerAmount
 import com.dept.unsujoeunnal.widget.WidgetCache
@@ -202,18 +203,13 @@ fun ResultScreen(
         }
     }
 
-    val shareText = buildString {
-        appendLine(gameName.ifBlank { "운수좋은날 결과" })
-        appendLine("당첨자:")
-        winners.forEach { name ->
-            val won = amountMap[name]
-            if (won != null) {
-                appendLine("- $name ${characters[name].orEmpty()} ${won}원")
-            } else {
-                appendLine("- $name ${characters[name].orEmpty()}")
-            }
-        }
-    }
+    val shareText = buildGameResultShareText(
+        gameName = gameName,
+        participants = participants,
+        winners = winners,
+        characters = characters,
+        amountByMember = if (amountConfirmed) amountMap else emptyMap()
+    )
 
     AppScaffold(
         modifier = modifier.fillMaxSize(),

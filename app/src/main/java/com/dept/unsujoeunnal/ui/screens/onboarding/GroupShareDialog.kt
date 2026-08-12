@@ -30,11 +30,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dept.unsujoeunnal.utils.QrCodeGenerator
 
+/**
+ * 그룹 코드 QR을 언제든 다시 볼 수 있는 팝업.
+ * 생성 직후 공유 다이얼로그([GroupShareDialog])와 홈의 "QR 보기"에서 공통 사용합니다.
+ */
 @Composable
-fun GroupShareDialog(
+fun GroupQrDialog(
     groupCode: String,
-    onConfirm: () -> Unit,
-    onCopied: () -> Unit = {}
+    onDismiss: () -> Unit,
+    title: String = "그룹 QR 코드",
+    message: String = "부서원에게 코드 또는 QR을 공유하세요",
+    onCopied: () -> Unit = {},
+    confirmLabel: String = "닫기"
 ) {
     val context = LocalContext.current
     val qrBitmap = remember(groupCode) {
@@ -43,11 +50,11 @@ fun GroupShareDialog(
     val scheme = MaterialTheme.colorScheme
 
     AlertDialog(
-        onDismissRequest = onConfirm,
+        onDismissRequest = onDismiss,
         containerColor = scheme.surface,
         title = {
             Text(
-                text = "그룹이 생성되었습니다",
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = scheme.onSurface
             )
@@ -59,7 +66,7 @@ fun GroupShareDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "아래 코드를 부서원에게 공유하세요",
+                    text = message,
                     style = MaterialTheme.typography.bodyLarge,
                     color = scheme.onSurface
                 )
@@ -84,7 +91,8 @@ fun GroupShareDialog(
                 }
                 OutlinedButton(
                     onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val clipboard =
+                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("groupCode", groupCode))
                         onCopied()
                     },
@@ -99,14 +107,30 @@ fun GroupShareDialog(
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
+                onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = scheme.secondary,
                     contentColor = scheme.onSecondary
                 )
             ) {
-                Text("확인")
+                Text(confirmLabel)
             }
         }
+    )
+}
+
+@Composable
+fun GroupShareDialog(
+    groupCode: String,
+    onConfirm: () -> Unit,
+    onCopied: () -> Unit = {}
+) {
+    GroupQrDialog(
+        groupCode = groupCode,
+        onDismiss = onConfirm,
+        title = "그룹이 생성되었습니다",
+        message = "아래 코드를 부서원에게 공유하세요",
+        onCopied = onCopied,
+        confirmLabel = "확인"
     )
 }

@@ -4,6 +4,7 @@ import com.dept.unsujoeunnal.data.model.DailyStat
 import com.dept.unsujoeunnal.data.model.GameSessionSummary
 import com.dept.unsujoeunnal.data.model.MemberWinStatRow
 import com.dept.unsujoeunnal.utils.Period
+import com.dept.unsujoeunnal.utils.AppZoneId
 import com.dept.unsujoeunnal.utils.periodRange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class DepartmentStatsRepository(
@@ -21,11 +21,10 @@ class DepartmentStatsRepository(
 ) {
     fun observeDailyStats(groupCode: String, period: Period): Flow<List<DailyStat>> =
         observeSessions(groupCode, period).map { sessions ->
-            val zone = ZoneId.systemDefault()
             sessions
                 .groupBy { session ->
                     Instant.ofEpochMilli(session.playedAtMillis)
-                        .atZone(zone)
+                        .atZone(AppZoneId)
                         .toLocalDate()
                 }
                 .map { (date, daySessions) ->
@@ -89,7 +88,6 @@ class DepartmentStatsRepository(
         private val WIN_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd")
 
         fun buildMemberWinRows(sessions: List<GameSessionSummary>): List<MemberWinStatRow> {
-            val zone = ZoneId.systemDefault()
             data class Acc(
                 var winCount: Int = 0,
                 var totalWonAmount: Int = 0,
@@ -98,7 +96,7 @@ class DepartmentStatsRepository(
             val acc = linkedMapOf<String, Acc>()
             sessions.forEach { session ->
                 val date = Instant.ofEpochMilli(session.playedAtMillis)
-                    .atZone(zone)
+                    .atZone(AppZoneId)
                     .toLocalDate()
                 session.winnerIds.forEach { name ->
                     val row = acc.getOrPut(name) { Acc() }

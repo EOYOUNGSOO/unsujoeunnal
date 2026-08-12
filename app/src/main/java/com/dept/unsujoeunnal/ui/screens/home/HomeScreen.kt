@@ -2,18 +2,26 @@ package com.dept.unsujoeunnal.ui.screens.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +37,9 @@ import com.dept.unsujoeunnal.ui.components.MenuCardSpec
 import com.dept.unsujoeunnal.ui.components.rememberIsAdmin
 import com.dept.unsujoeunnal.ui.components.withCyclingAccents
 import com.dept.unsujoeunnal.ui.navigation.Routes
+import com.dept.unsujoeunnal.ui.screens.onboarding.GroupQrDialog
 import com.dept.unsujoeunnal.ui.theme.PastelBlue
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -37,11 +47,14 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val userPreferences = remember { UserPreferences(context.applicationContext) }
     val groupCode by userPreferences.myGroupCode.collectAsState(initial = null)
     val groupName by userPreferences.myGroupName.collectAsState(initial = null)
     val savedGroups by userPreferences.savedGroups.collectAsState(initial = emptyList())
     val isAdmin by rememberIsAdmin(groupCode.orEmpty())
+    var showQrDialog by remember { mutableStateOf(false) }
 
     val menuItems = remember(isAdmin, savedGroups.size) {
         buildList {
@@ -98,7 +111,10 @@ fun HomeScreen(
         }.withCyclingAccents()
     }
 
-    AppScaffold(modifier = modifier.fillMaxSize()) { padding ->
+    AppScaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -119,11 +135,32 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = groupCode?.let { "그룹 코드: $it" } ?: "그룹 정보 없음",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
-            )
+            val code = groupCode
+            if (code.isNullOrBlank()) {
+                Text(
+                    text = "그룹 정보 없음",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "그룹 코드: $code",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = { showQrDialog = true }
+                    ) {
+                        Text("QR 보기")
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(20.dp))
 
             when (isAdmin) {
@@ -143,6 +180,21 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (showQrDialog) {
+        val code = groupCode
+        if (!code.isNullOrBlank()) {
+            GroupQrDialog(
+                groupCode = code,
+                onDismiss = { showQrDialog = false },
+                onCopied = {
+                    scope.launch {
+                        snackbarHostState.showSnackbar("그룹 코드가 복사되었습니다")
+                    }
+                }
+            )
         }
     }
 }
