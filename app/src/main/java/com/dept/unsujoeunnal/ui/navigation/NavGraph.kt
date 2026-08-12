@@ -21,7 +21,6 @@ import androidx.navigation.compose.navigation
 import com.dept.unsujoeunnal.data.local.UserPreferences
 import com.dept.unsujoeunnal.ui.screens.admin.AdminTransferScreen
 import com.dept.unsujoeunnal.ui.screens.admin.BecomeAdminScreen
-import com.dept.unsujoeunnal.ui.screens.comment.CommentScreen
 import com.dept.unsujoeunnal.ui.screens.game.CharacterSelectScreen
 import com.dept.unsujoeunnal.ui.screens.game.GameSessionViewModel
 import com.dept.unsujoeunnal.ui.screens.game.LadderGameScreen
@@ -168,9 +167,6 @@ fun UnsujoeunnalNavGraph(
             BecomeAdminScreen(navController = navController)
         }
 
-        composable(Routes.COMMENT) {
-            CommentScreen(navController = navController)
-        }
         composable(Routes.SETTINGS) {
             SettingsScreen(navController = navController)
         }

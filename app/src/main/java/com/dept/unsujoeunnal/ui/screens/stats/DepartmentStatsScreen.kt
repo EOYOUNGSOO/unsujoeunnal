@@ -46,7 +46,9 @@ import com.dept.unsujoeunnal.data.repository.DepartmentStatsRepository
 import com.dept.unsujoeunnal.data.repository.PrizePresetRepository
 import com.dept.unsujoeunnal.ui.components.AppScaffold
 import com.dept.unsujoeunnal.ui.components.PastelListCard
+import com.dept.unsujoeunnal.ui.screens.comment.SessionCommentsSection
 import com.dept.unsujoeunnal.ui.theme.PastelBlue
+import com.dept.unsujoeunnal.ui.theme.PastelLavender
 import com.dept.unsujoeunnal.ui.theme.PastelMint
 import com.dept.unsujoeunnal.ui.theme.PastelSky
 import com.dept.unsujoeunnal.utils.Period
@@ -395,6 +397,15 @@ private fun ResultsTabContent(
                         Spacer(modifier = Modifier.height(8.dp))
                         PastelListCard(accentColor = PastelSky) {
                             SessionParticipantsDetail(session = session)
+                        }
+                        if (!groupCode.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            PastelListCard(accentColor = PastelLavender) {
+                                SessionCommentsSection(
+                                    groupCode = groupCode,
+                                    sessionId = session.id
+                                )
+                            }
                         }
                     }
                 }

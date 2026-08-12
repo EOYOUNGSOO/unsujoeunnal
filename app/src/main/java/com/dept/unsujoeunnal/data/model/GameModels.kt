@@ -24,6 +24,17 @@ enum class AmountAssignTiming {
     AFTER_WINNERS
 }
 
+/** 당첨설정 화면에서 재사용하는 설정 프리셋 (그룹당 최대 5개) */
+data class WinnerConfigPreset(
+    val id: String = "",
+    val name: String = "",
+    val winnerCount: Int = 1,
+    val amountAssignTiming: AmountAssignTiming = AmountAssignTiming.BEFORE_WINNERS,
+    val prizeMode: PrizeMode = PrizeMode.TOTAL_SPLIT,
+    val tagId: String? = null,
+    val tagLabel: String? = null
+)
+
 data class GameSessionData(
     val gameName: String,
     val participantIds: List<String>,

@@ -3,6 +3,7 @@ package com.dept.unsujoeunnal.ui.screens.game
 import androidx.lifecycle.ViewModel
 import com.dept.unsujoeunnal.data.model.AmountAssignTiming
 import com.dept.unsujoeunnal.data.model.PrizeMode
+import com.dept.unsujoeunnal.data.model.WinnerConfigPreset
 import com.dept.unsujoeunnal.game.LadderResult
 import com.dept.unsujoeunnal.utils.buildGameName
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +54,9 @@ class GameSessionViewModel : ViewModel() {
     private val _ladderResult = MutableStateFlow<LadderResult?>(null)
     val ladderResult: StateFlow<LadderResult?> = _ladderResult.asStateFlow()
 
+    private val _activeConfigPresetId = MutableStateFlow<String?>(null)
+    val activeConfigPresetId: StateFlow<String?> = _activeConfigPresetId.asStateFlow()
+
     fun toggleParticipant(name: String) {
         _selectedParticipants.update { current ->
             if (name in current) current - name else current + name
@@ -98,6 +102,7 @@ class GameSessionViewModel : ViewModel() {
 
     fun setWinnerCount(count: Int) {
         _winnerCount.value = clampCount(count)
+        _activeConfigPresetId.value = null
     }
 
     fun setSelectedPresetAmount(amount: Int?) {
@@ -106,6 +111,7 @@ class GameSessionViewModel : ViewModel() {
 
     fun setPrizeMode(mode: PrizeMode) {
         _prizeMode.value = mode
+        _activeConfigPresetId.value = null
     }
 
     fun setAmountAssignTiming(timing: AmountAssignTiming) {
@@ -113,6 +119,7 @@ class GameSessionViewModel : ViewModel() {
         if (timing == AmountAssignTiming.AFTER_WINNERS) {
             _selectedPresetAmount.value = null
         }
+        _activeConfigPresetId.value = null
     }
 
     fun setGroupName(name: String) {
@@ -128,6 +135,7 @@ class GameSessionViewModel : ViewModel() {
         if (!_isGameNameManuallyEdited.value) {
             _gameName.value = buildGameName(_groupName.value, tagLabel)
         }
+        _activeConfigPresetId.value = null
     }
 
     fun onGameNameManuallyChanged(value: String) {
@@ -135,21 +143,62 @@ class GameSessionViewModel : ViewModel() {
         _isGameNameManuallyEdited.value = true
     }
 
+    /** 저장된 당첨설정 프리셋을 현재 게임에 적용 (금액은 포함하지 않음) */
+    fun applyWinnerConfigPreset(preset: WinnerConfigPreset) {
+        _winnerCount.value = clampCount(preset.winnerCount)
+        _amountAssignTiming.value = preset.amountAssignTiming
+        if (preset.amountAssignTiming == AmountAssignTiming.AFTER_WINNERS) {
+            _selectedPresetAmount.value = null
+        }
+        _prizeMode.value = preset.prizeMode
+        val label = preset.tagLabel.orEmpty()
+        _selectedTagId.value = preset.tagId
+        _selectedTag.value = label.ifBlank { null }
+        if (!_isGameNameManuallyEdited.value) {
+            _gameName.value = buildGameName(_groupName.value, _selectedTag.value)
+        }
+        _activeConfigPresetId.value = preset.id
+    }
+
     fun setLadderResult(result: LadderResult) {
         _ladderResult.value = result
     }
 
-    fun canStartLadder(): Boolean {
+    fun canStartLadder(): Boolean = startBlockReason() == null
+
+    /** null이면 시작 가능. 값이 있으면 비활성 사유(UI 안내). */
+    fun startBlockReason(): String? {
         val participants = _selectedParticipants.value.size
+        if (participants < 2) return "참여자는 2명 이상이어야 합니다"
         val winners = _winnerCount.value
-        val amount = _selectedPresetAmount.value
-        val amountOk = when (_amountAssignTiming.value) {
-            AmountAssignTiming.BEFORE_WINNERS -> amount != null && amount > 0
-            AmountAssignTiming.AFTER_WINNERS -> true
+        if (winners !in 1 until participants) {
+            return "당첨 인원은 1명 이상, 참여자보다 적어야 합니다"
         }
-        return amountOk &&
-            _gameName.value.trim().isNotEmpty() &&
-            winners in 1 until participants
+        when (_amountAssignTiming.value) {
+            AmountAssignTiming.BEFORE_WINNERS -> {
+                val amount = _selectedPresetAmount.value
+                if (amount == null || amount <= 0) {
+                    return "결정 전 모드에서는 금액을 선택하거나 입력하세요"
+                }
+            }
+            AmountAssignTiming.AFTER_WINNERS -> Unit
+        }
+        if (_gameName.value.trim().isEmpty()) {
+            return "게임명을 입력해주세요"
+        }
+        return null
+    }
+
+    /** 참여자 수 변경 시 당첨 인원만 보정 (프리셋 선택 상태는 유지) */
+    fun clampWinnerCountToParticipants() {
+        _winnerCount.value = clampCount(_winnerCount.value)
+    }
+
+    /** 그룹명·태그가 비어 있어도 기본 게임명을 채운다 */
+    fun ensureDefaultGameName() {
+        if (_gameName.value.isBlank() && !_isGameNameManuallyEdited.value) {
+            _gameName.value = buildGameName(_groupName.value, _selectedTag.value)
+        }
     }
 
     private fun syncOrderAndCharacters() {

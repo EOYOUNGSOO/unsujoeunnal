@@ -69,14 +69,6 @@ fun HomeScreen(
                     onClick = { navController.navigate(Routes.DEPARTMENT_STATS) }
                 )
             )
-            add(
-                MenuCardSpec(
-                    label = "댓글",
-                    icon = { MenuCardEmojiIcon("💬") },
-                    accentColor = PastelBlue,
-                    onClick = { navController.navigate(Routes.COMMENT) }
-                )
-            )
             if (isAdmin == true) {
                 add(
                     MenuCardSpec(

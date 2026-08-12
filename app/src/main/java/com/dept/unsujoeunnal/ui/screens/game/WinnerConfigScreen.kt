@@ -15,7 +15,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,11 +28,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import com.dept.unsujoeunnal.ui.components.AppScaffold
-import com.dept.unsujoeunnal.ui.components.PastelListCard
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.dept.unsujoeunnal.ui.components.AppScaffold
+import com.dept.unsujoeunnal.ui.components.PastelListCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,8 +53,11 @@ import androidx.navigation.NavController
 import com.dept.unsujoeunnal.data.local.UserPreferences
 import com.dept.unsujoeunnal.data.model.AmountAssignTiming
 import com.dept.unsujoeunnal.data.model.PrizeMode
+import com.dept.unsujoeunnal.data.model.WinnerConfigPreset
+import com.dept.unsujoeunnal.data.repository.AuthRepository
 import com.dept.unsujoeunnal.data.repository.PrizePresetRepository
 import com.dept.unsujoeunnal.data.repository.TagRepository
+import com.dept.unsujoeunnal.data.repository.WinnerConfigPresetRepository
 import com.dept.unsujoeunnal.game.LadderPathGenerator
 import com.dept.unsujoeunnal.ui.navigation.Routes
 import com.dept.unsujoeunnal.ui.theme.CARD_ACCENT_PALETTE
@@ -67,9 +75,12 @@ fun WinnerConfigScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val userPreferences = remember { UserPreferences(context.applicationContext) }
     val presetRepository = remember { PrizePresetRepository() }
     val tagRepository = remember { TagRepository() }
+    val configPresetRepository = remember { WinnerConfigPresetRepository() }
+    val authRepository = remember { AuthRepository() }
 
     val groupCode by userPreferences.myGroupCode.collectAsState(initial = null)
     val storedGroupName by userPreferences.myGroupName.collectAsState(initial = null)
@@ -81,17 +92,24 @@ fun WinnerConfigScreen(
     val prizeMode by viewModel.prizeMode.collectAsState()
     val amountAssignTiming by viewModel.amountAssignTiming.collectAsState()
     val selectedTag by viewModel.selectedTag.collectAsState()
+    val selectedTagId by viewModel.selectedTagId.collectAsState()
     val gameName by viewModel.gameName.collectAsState()
     val isManual by viewModel.isGameNameManuallyEdited.collectAsState()
+    val activeConfigPresetId by viewModel.activeConfigPresetId.collectAsState()
 
     var isEditingGameName by remember { mutableStateOf(false) }
     var showAddTag by remember { mutableStateOf(false) }
     var newTagInput by remember { mutableStateOf("") }
     var customAmountInput by remember { mutableStateOf("") }
     var isCustomAmount by remember { mutableStateOf(false) }
+    var showSavePresetDialog by remember { mutableStateOf(false) }
+    var savePresetName by remember { mutableStateOf("") }
+    var pendingDeletePreset by remember { mutableStateOf<WinnerConfigPreset?>(null) }
+    var isSavingPreset by remember { mutableStateOf(false) }
 
     LaunchedEffect(storedGroupName) {
         viewModel.setGroupName(storedGroupName.orEmpty())
+        viewModel.ensureDefaultGameName()
     }
 
     val presetsFlow = remember(groupCode) {
@@ -102,18 +120,48 @@ fun WinnerConfigScreen(
         val code = groupCode
         if (code.isNullOrBlank()) flowOf(emptyList()) else tagRepository.observeTags(code)
     }
+    val configPresetsFlow = remember(groupCode) {
+        val code = groupCode
+        if (code.isNullOrBlank()) flowOf(emptyList())
+        else configPresetRepository.observePresets(code)
+    }
     val presets by presetsFlow.collectAsState(initial = emptyList())
     val tags by tagsFlow.collectAsState(initial = emptyList())
+    val configPresets by configPresetsFlow.collectAsState(initial = emptyList())
 
     val maxWinners = (selected.size - 1).coerceAtLeast(1)
     val minWinners = 1
 
     LaunchedEffect(selected.size) {
-        viewModel.setWinnerCount(winnerCount)
+        viewModel.clampWinnerCountToParticipants()
+        viewModel.ensureDefaultGameName()
     }
+
+    // Compose가 구독 중인 상태로 시작 가능 여부를 계산 (canStartLadder()만 호출하면 갱신이 누락될 수 있음)
+    val selectedAmount = amount
+    val startBlockReason = when {
+        selected.size < 2 -> "참여자는 2명 이상이어야 합니다"
+        winnerCount !in 1 until selected.size ->
+            "당첨 인원은 1명 이상, 참여자보다 적어야 합니다"
+        amountAssignTiming == AmountAssignTiming.BEFORE_WINNERS &&
+            (selectedAmount == null || selectedAmount <= 0) ->
+            "결정 전 모드에서는 금액을 선택하거나 입력하세요"
+        !isValidGameName(gameName) -> "게임명을 입력해주세요"
+        else -> null
+    }
+    val canStart = startBlockReason == null
+
+    val draftConfigPreset = WinnerConfigPreset(
+        winnerCount = winnerCount,
+        amountAssignTiming = amountAssignTiming,
+        prizeMode = prizeMode,
+        tagId = selectedTagId,
+        tagLabel = selectedTag
+    )
 
     AppScaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("당첨 설정") },
@@ -138,6 +186,80 @@ fun WinnerConfigScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            PastelListCard(accentColor = CARD_ACCENT_PALETTE[5]) {
+                Text(
+                    "설정 프리셋",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "당첨인원·할당시점·분배모드·목적태그를 최대 ${WinnerConfigPresetRepository.MAX_PRESETS}개까지 저장합니다.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                )
+                if (configPresets.isEmpty()) {
+                    Text(
+                        text = "저장된 프리셋이 없습니다.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        configPresets.forEach { preset ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(
+                                    selected = activeConfigPresetId == preset.id,
+                                    onClick = { viewModel.applyWinnerConfigPreset(preset) },
+                                    label = {
+                                        Text(
+                                            preset.name.ifBlank {
+                                                WinnerConfigPresetRepository.defaultName(preset)
+                                            }
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondary
+                                    )
+                                )
+                                IconButton(
+                                    onClick = { pendingDeletePreset = preset }
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Delete,
+                                        contentDescription = "프리셋 삭제",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        savePresetName = WinnerConfigPresetRepository.defaultName(draftConfigPreset)
+                        showSavePresetDialog = true
+                    },
+                    enabled = !groupCode.isNullOrBlank() &&
+                        configPresets.size < WinnerConfigPresetRepository.MAX_PRESETS &&
+                        !isSavingPreset,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (configPresets.size >= WinnerConfigPresetRepository.MAX_PRESETS) {
+                            "프리셋 ${WinnerConfigPresetRepository.MAX_PRESETS}개 한도"
+                        } else {
+                            "현재 설정 저장 (${configPresets.size}/${WinnerConfigPresetRepository.MAX_PRESETS})"
+                        }
+                    )
+                }
+            }
+
             PastelListCard(accentColor = CARD_ACCENT_PALETTE[0]) {
                 Text("당첨 인원", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.height(8.dp))
@@ -253,6 +375,14 @@ fun WinnerConfigScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    if (presets.isEmpty()) {
+                        Text(
+                            text = "등록된 금액 프리셋이 없습니다. 아래에 직접 입력하거나, 설정 > 상품 프리셋에서 추가하세요.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -409,21 +539,32 @@ fun WinnerConfigScreen(
                     value = gameName,
                     onValueChange = { viewModel.onGameNameManuallyChanged(it) },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = isEditingGameName || isManual,
+                    enabled = true,
                     singleLine = true,
                     supportingText = {
                         if (!isValidGameName(gameName)) {
                             Text("게임명을 입력해주세요", color = MaterialTheme.colorScheme.error)
                         } else if (isManual) {
                             Text("직접 수정됨 — 태그 변경 시 자동 갱신되지 않습니다")
+                        } else {
+                            Text("자동 생성됨 — 수정하면 수동 모드로 전환됩니다")
                         }
                     }
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            if (startBlockReason != null) {
+                Text(
+                    text = startBlockReason,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             Button(
                 onClick = {
+                    if (!canStart) return@Button
                     val participants = order.ifEmpty { selected.toList() }
                     val result = runCatching {
                         LadderPathGenerator.generate(
@@ -444,7 +585,7 @@ fun WinnerConfigScreen(
                     viewModel.setLadderResult(result)
                     navController.navigate(Routes.LADDER_GAME)
                 },
-                enabled = viewModel.canStartLadder() && isValidGameName(gameName),
+                enabled = canStart,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
@@ -455,5 +596,100 @@ fun WinnerConfigScreen(
                 Text("사다리 시작")
             }
         }
+    }
+
+    if (showSavePresetDialog) {
+        AlertDialog(
+            onDismissRequest = { showSavePresetDialog = false },
+            title = { Text("설정 프리셋 저장") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "이름(선택). 비우면 자동 요약으로 저장됩니다.",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    OutlinedTextField(
+                        value = savePresetName,
+                        onValueChange = { savePresetName = it.take(40) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("프리셋 이름") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val code = groupCode ?: return@TextButton
+                        showSavePresetDialog = false
+                        scope.launch {
+                            isSavingPreset = true
+                            authRepository.ensureAnonymousSignIn()
+                            val result = configPresetRepository.addPreset(
+                                groupCode = code,
+                                preset = draftConfigPreset.copy(name = savePresetName.trim())
+                            )
+                            isSavingPreset = false
+                            result.fold(
+                                onSuccess = {
+                                    snackbarHostState.showSnackbar("설정 프리셋을 저장했습니다")
+                                },
+                                onFailure = { error ->
+                                    snackbarHostState.showSnackbar(
+                                        error.message ?: "저장에 실패했습니다"
+                                    )
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isSavingPreset
+                ) {
+                    Text("저장")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePresetDialog = false }) {
+                    Text("취소")
+                }
+            }
+        )
+    }
+
+    pendingDeletePreset?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { pendingDeletePreset = null },
+            title = { Text("프리셋 삭제") },
+            text = {
+                Text(
+                    "「${preset.name.ifBlank { WinnerConfigPresetRepository.defaultName(preset) }}」을(를) 삭제할까요?"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val code = groupCode
+                        val target = preset
+                        pendingDeletePreset = null
+                        if (code.isNullOrBlank()) return@TextButton
+                        scope.launch {
+                            authRepository.ensureAnonymousSignIn()
+                            val result = configPresetRepository.deletePreset(code, target.id)
+                            result.onFailure { error ->
+                                snackbarHostState.showSnackbar(
+                                    error.message ?: "삭제에 실패했습니다"
+                                )
+                            }
+                        }
+                    }
+                ) {
+                    Text("삭제")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeletePreset = null }) {
+                    Text("취소")
+                }
+            }
+        )
     }
 }

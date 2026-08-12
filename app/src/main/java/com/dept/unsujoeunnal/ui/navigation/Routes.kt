@@ -22,7 +22,6 @@ object Routes {
     const val BECOME_ADMIN = "become_admin"
     const val PRIZE_PRESET_MANAGE = "prize_preset_manage"
 
-    const val COMMENT = "comment"
     const val SETTINGS = "settings"
 
     const val PRIVACY_POLICY = "privacy_policy"

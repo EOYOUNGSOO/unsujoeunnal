@@ -2,6 +2,7 @@ package com.dept.unsujoeunnal.data.repository
 
 import com.dept.unsujoeunnal.data.model.Comment
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -15,15 +16,13 @@ class CommentRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val authRepository: AuthRepository = AuthRepository(auth)
 ) {
-    fun observeComments(groupCode: String): Flow<List<Comment>> = callbackFlow {
-        if (groupCode.isBlank()) {
+    fun observeComments(groupCode: String, sessionId: String): Flow<List<Comment>> = callbackFlow {
+        if (groupCode.isBlank() || sessionId.isBlank()) {
             trySend(emptyList())
             close()
             return@callbackFlow
         }
-        val registration = firestore.collection(COLLECTION_GROUPS)
-            .document(groupCode)
-            .collection(COLLECTION_COMMENTS)
+        val registration = commentsRef(groupCode, sessionId)
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -43,10 +42,10 @@ class CommentRepository(
         awaitClose { registration.remove() }
     }
 
-    suspend fun addComment(groupCode: String, content: String): Result<Unit> {
+    suspend fun addComment(groupCode: String, sessionId: String, content: String): Result<Unit> {
         val trimmed = content.trim()
-        if (groupCode.isBlank()) {
-            return Result.failure(IllegalArgumentException("그룹 정보가 없습니다."))
+        if (groupCode.isBlank() || sessionId.isBlank()) {
+            return Result.failure(IllegalArgumentException("그룹·게임 정보가 없습니다."))
         }
         if (trimmed.isEmpty()) {
             return Result.failure(IllegalArgumentException("댓글을 입력해주세요."))
@@ -59,9 +58,7 @@ class CommentRepository(
             val uidResult = authRepository.ensureAnonymousSignIn()
             val uid = uidResult.getOrElse { return Result.failure(it) }
 
-            firestore.collection(COLLECTION_GROUPS)
-                .document(groupCode)
-                .collection(COLLECTION_COMMENTS)
+            commentsRef(groupCode, sessionId)
                 .add(
                     mapOf(
                         "anonymousUid" to uid,
@@ -76,11 +73,13 @@ class CommentRepository(
         }
     }
 
-    suspend fun deleteComment(groupCode: String, commentId: String): Result<Unit> {
+    suspend fun deleteComment(
+        groupCode: String,
+        sessionId: String,
+        commentId: String
+    ): Result<Unit> {
         return try {
-            val comment = firestore.collection(COLLECTION_GROUPS)
-                .document(groupCode)
-                .collection(COLLECTION_COMMENTS)
+            val comment = commentsRef(groupCode, sessionId)
                 .document(commentId)
                 .get()
                 .await()
@@ -97,8 +96,16 @@ class CommentRepository(
 
     fun currentUid(): String? = auth.currentUser?.uid
 
+    private fun commentsRef(groupCode: String, sessionId: String): CollectionReference =
+        firestore.collection(COLLECTION_GROUPS)
+            .document(groupCode)
+            .collection(COLLECTION_SESSIONS)
+            .document(sessionId)
+            .collection(COLLECTION_COMMENTS)
+
     companion object {
         private const val COLLECTION_GROUPS = "groups"
+        private const val COLLECTION_SESSIONS = "gameSessions"
         private const val COLLECTION_COMMENTS = "comments"
         const val MAX_LENGTH = 200
     }
