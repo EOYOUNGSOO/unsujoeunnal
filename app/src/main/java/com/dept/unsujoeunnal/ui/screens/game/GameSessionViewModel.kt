@@ -100,6 +100,18 @@ class GameSessionViewModel : ViewModel() {
         _participantOrder.value = normalized + missing
     }
 
+    /** 참가자 이름을 한국어 가나다순으로 정렬 */
+    fun sortParticipantsByName() {
+        val collator = java.text.Collator.getInstance(java.util.Locale.KOREAN)
+        val sorted = _participantOrder.value.sortedWith(compareBy(collator) { it })
+        setParticipantOrder(sorted)
+    }
+
+    /** 참가자 순서를 무작위로 섞음 */
+    fun shuffleParticipants() {
+        setParticipantOrder(_participantOrder.value.shuffled())
+    }
+
     fun setWinnerCount(count: Int) {
         _winnerCount.value = clampCount(count)
         _activeConfigPresetId.value = null

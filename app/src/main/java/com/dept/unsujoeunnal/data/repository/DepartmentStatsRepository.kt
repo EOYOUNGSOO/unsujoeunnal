@@ -3,6 +3,7 @@ package com.dept.unsujoeunnal.data.repository
 import com.dept.unsujoeunnal.data.model.DailyStat
 import com.dept.unsujoeunnal.data.model.GameSessionSummary
 import com.dept.unsujoeunnal.data.model.MemberWinStatRow
+import com.dept.unsujoeunnal.data.model.PrizeMode
 import com.dept.unsujoeunnal.utils.Period
 import com.dept.unsujoeunnal.utils.AppZoneId
 import com.dept.unsujoeunnal.utils.periodRange
@@ -145,14 +146,20 @@ internal fun com.google.firebase.firestore.DocumentSnapshot.toSessionSummary(): 
         }
         ?.toMap()
         .orEmpty()
+    val participantIds = (get("participantIds") as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+    val winnerIds = (get("winnerIds") as? List<*>)?.mapNotNull { it as? String }.orEmpty()
     return GameSessionSummary(
         id = id,
         gameName = getString("gameName").orEmpty(),
         playedAtMillis = playedAt,
-        participantIds = (get("participantIds") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+        participantIds = participantIds,
         characterMap = characterMap,
-        winnerIds = (get("winnerIds") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+        winnerIds = winnerIds,
         totalAmount = amountPairs.sumOf { it.second },
-        amountByMember = amountByMember
+        amountByMember = amountByMember,
+        prizeMode = runCatching {
+            PrizeMode.valueOf(getString("prizeMode") ?: PrizeMode.TOTAL_SPLIT.name)
+        }.getOrDefault(PrizeMode.TOTAL_SPLIT),
+        winnerCount = (getLong("winnerCount") ?: winnerIds.size.toLong()).toInt()
     )
 }

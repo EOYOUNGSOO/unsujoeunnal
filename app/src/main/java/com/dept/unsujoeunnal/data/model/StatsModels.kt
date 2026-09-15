@@ -16,7 +16,9 @@ data class GameSessionSummary(
     val winnerIds: List<String>,
     val totalAmount: Int,
     /** 당첨자별 금액 (memberId → amount) */
-    val amountByMember: Map<String, Int> = emptyMap()
+    val amountByMember: Map<String, Int> = emptyMap(),
+    val prizeMode: PrizeMode = PrizeMode.TOTAL_SPLIT,
+    val winnerCount: Int = 0
 )
 
 data class DailyStat(

@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -151,10 +152,42 @@ fun CharacterSelectScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "이름을 길게 눌러 드래그하면 여러 칸을 한 번에 이동할 수 있습니다. 캐릭터(이모지)를 누르면 변경합니다.",
+                text = "가나다순·랜덤으로 맞추거나, 이름을 길게 눌러 드래그해 순서를 바꿀 수 있습니다. 캐릭터(이모지)를 누르면 변경합니다.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (draggingName != null) return@OutlinedButton
+                        viewModel.sortParticipantsByName()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = draggingName == null && order.size >= 2,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text("가나다순")
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (draggingName != null) return@OutlinedButton
+                        viewModel.shuffleParticipants()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = draggingName == null && order.size >= 2,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text("랜덤")
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
             LazyColumn(

@@ -83,6 +83,92 @@ class GameSessionRepository(
         }
     }
 
+    /** 일별기록에서 참가자·당첨자·금액 등 세션 내용 수정 */
+    suspend fun updateGameSessionRecord(
+        groupCode: String,
+        sessionId: String,
+        participantIds: List<String>,
+        characterMap: Map<String, String>,
+        winnerIds: List<String>,
+        winnerCount: Int,
+        amounts: List<Pair<String, Int>>,
+        prizeMode: com.dept.unsujoeunnal.data.model.PrizeMode
+    ): Result<Unit> {
+        return try {
+            if (groupCode.isBlank() || sessionId.isBlank()) {
+                return Result.failure(IllegalArgumentException("세션 정보가 없습니다."))
+            }
+            if (participantIds.size < 2) {
+                return Result.failure(IllegalArgumentException("참가자는 2명 이상이어야 합니다."))
+            }
+            if (winnerIds.isEmpty()) {
+                return Result.failure(IllegalArgumentException("당첨자를 1명 이상 선택해주세요."))
+            }
+            if (!participantIds.containsAll(winnerIds)) {
+                return Result.failure(IllegalArgumentException("당첨자는 참가자 중에서만 선택할 수 있습니다."))
+            }
+            authRepository.ensureAnonymousSignIn().getOrElse { return Result.failure(it) }
+            firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .document(sessionId)
+                .set(
+                    mapOf(
+                        "participantIds" to participantIds,
+                        "characterMap" to characterMap,
+                        "winnerIds" to winnerIds,
+                        "winnerCount" to winnerCount,
+                        "prizeMode" to prizeMode.name,
+                        "amounts" to amounts.map { (memberId, amount) ->
+                            mapOf("memberId" to memberId, "amount" to amount)
+                        }
+                    ),
+                    SetOptions.merge()
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** 일별기록에서 게임 세션(및 하위 댓글) 삭제 */
+    suspend fun deleteGameSession(
+        groupCode: String,
+        sessionId: String
+    ): Result<Unit> {
+        return try {
+            if (groupCode.isBlank() || sessionId.isBlank()) {
+                return Result.failure(IllegalArgumentException("세션 정보가 없습니다."))
+            }
+            authRepository.ensureAnonymousSignIn().getOrElse { return Result.failure(it) }
+            val sessionRef = firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .document(sessionId)
+            // 본인 댓글만 규칙상 삭제 가능 → 실패해도 세션 삭제는 진행
+            val comments = sessionRef.collection("comments").get().await()
+            val myUid = auth.currentUser?.uid
+            var batch = firestore.batch()
+            var ops = 0
+            for (doc in comments.documents) {
+                if (myUid != null && doc.getString("anonymousUid") == myUid) {
+                    batch.delete(doc.reference)
+                    ops++
+                    if (ops >= 450) {
+                        batch.commit().await()
+                        batch = firestore.batch()
+                        ops = 0
+                    }
+                }
+            }
+            batch.delete(sessionRef)
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     /**
      * 최신순 세션 페이징. [observeRecentSessions]는 누적 목록 Flow를 반환하고,
      * [RecentSessionsController.loadMore]로 다음 페이지를 요청한다.

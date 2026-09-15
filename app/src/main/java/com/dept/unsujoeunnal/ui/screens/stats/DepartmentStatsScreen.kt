@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +48,7 @@ import com.dept.unsujoeunnal.data.local.UserPreferences
 import com.dept.unsujoeunnal.data.model.GameSessionSummary
 import com.dept.unsujoeunnal.data.model.MemberWinStatRow
 import com.dept.unsujoeunnal.data.repository.DepartmentStatsRepository
+import com.dept.unsujoeunnal.data.repository.MemberRepository
 import com.dept.unsujoeunnal.data.repository.PrizePresetRepository
 import com.dept.unsujoeunnal.ui.components.AppScaffold
 import com.dept.unsujoeunnal.ui.components.PastelListCard
@@ -57,6 +61,7 @@ import com.dept.unsujoeunnal.utils.AppZoneId
 import com.dept.unsujoeunnal.utils.Period
 import com.dept.unsujoeunnal.utils.buildGameResultShareText
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
@@ -77,9 +82,11 @@ fun DepartmentStatsScreen(
     val groupCode by userPreferences.myGroupCode.collectAsState(initial = null)
     var period by remember { mutableStateOf(Period.WEEK) }
     var selectedTab by remember { mutableIntStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     AppScaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("부서 통계") },
@@ -152,6 +159,7 @@ fun DepartmentStatsScreen(
                     groupCode = groupCode,
                     period = period,
                     repository = repository,
+                    snackbarHostState = snackbarHostState,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -321,9 +329,12 @@ private fun ResultsTabContent(
     groupCode: String?,
     period: Period,
     repository: DepartmentStatsRepository,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
     var expandedSessionId by remember { mutableStateOf<String?>(null) }
+    val memberRepository = remember { MemberRepository() }
+    val scope = rememberCoroutineScope()
 
     val sessionsFlow = remember(groupCode, period) {
         val code = groupCode
@@ -331,6 +342,13 @@ private fun ResultsTabContent(
         else repository.observeSessionsDescending(code, period)
     }
     val sessions by sessionsFlow.collectAsState(initial = emptyList())
+
+    val membersFlow = remember(groupCode) {
+        val code = groupCode
+        if (code.isNullOrBlank()) flowOf(emptyList())
+        else memberRepository.observeMembers(code)
+    }
+    val allMembers by membersFlow.collectAsState(initial = emptyList())
 
     val dateFmt = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
     val zone = remember { AppZoneId }
@@ -399,7 +417,14 @@ private fun ResultsTabContent(
                     if (expanded) {
                         Spacer(modifier = Modifier.height(8.dp))
                         PastelListCard(accentColor = PastelSky) {
-                            SessionParticipantsDetail(session = session)
+                            SessionParticipantsDetail(
+                                session = session,
+                                groupCode = groupCode,
+                                allMembers = allMembers,
+                                onMessage = { message ->
+                                    scope.launch { snackbarHostState.showSnackbar(message) }
+                                }
+                            )
                         }
                         if (!groupCode.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -420,6 +445,9 @@ private fun ResultsTabContent(
 @Composable
 private fun SessionParticipantsDetail(
     session: GameSessionSummary,
+    groupCode: String?,
+    allMembers: List<String>,
+    onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -462,6 +490,14 @@ private fun SessionParticipantsDetail(
             ) {
                 Text("공유")
             }
+        }
+        if (!groupCode.isNullOrBlank()) {
+            SessionRecordActions(
+                groupCode = groupCode,
+                session = session,
+                allMembers = allMembers,
+                onMessage = { message -> onMessage(message) }
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
         session.participantIds.forEach { name ->

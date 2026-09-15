@@ -55,13 +55,16 @@ service cloud.firestore {
       allow create: if request.auth != null
                     && request.resource.data.keys().hasAll(['playedAt','participantIds','winnerIds'])
                     && request.resource.data.createdByUid == request.auth.uid;
-      // 결정 후 금액 할당: 생성자만 amounts/prizeMode 수정 허용 (그 외 필드 불변)
+      // 일별기록 수정: 참가자·당첨자·금액 등 (createdByUid·playedAt 불변)
       allow update: if request.auth != null
-                    && resource.data.createdByUid == request.auth.uid
+                    && exists(/databases/$(database)/documents/groups/$(groupCode))
                     && request.resource.data.createdByUid == resource.data.createdByUid
+                    && request.resource.data.playedAt == resource.data.playedAt
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['amounts', 'prizeMode']);
-      allow delete: if false;
+                         .hasOnly(['amounts', 'prizeMode', 'participantIds', 'characterMap',
+                                   'winnerIds', 'winnerCount', 'gameName', 'tagId']);
+      allow delete: if request.auth != null
+                    && exists(/databases/$(database)/documents/groups/$(groupCode));
 
       match /comments/{commentId} {
         allow read: if true;
