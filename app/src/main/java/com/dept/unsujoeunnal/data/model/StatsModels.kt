@@ -4,7 +4,9 @@ import java.time.LocalDate
 
 data class RankingEntry(
     val name: String,
-    val winCount: Int
+    val winCount: Int,
+    /** 기간 내 참여한 게임 수. 저장값이 아니라 조회할 때 계산한다. */
+    val playCount: Int = 0
 )
 
 data class GameSessionSummary(

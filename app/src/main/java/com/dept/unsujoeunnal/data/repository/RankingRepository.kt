@@ -2,6 +2,9 @@ package com.dept.unsujoeunnal.data.repository
 
 import com.dept.unsujoeunnal.data.model.RankingEntry
 import com.dept.unsujoeunnal.utils.Period
+import com.dept.unsujoeunnal.utils.RankingSessionSlice
+import com.dept.unsujoeunnal.utils.aggregateRanking
+import com.dept.unsujoeunnal.utils.firestoreNameList
 import com.dept.unsujoeunnal.utils.periodRange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -31,19 +34,13 @@ class RankingRepository(
                         trySend(emptyList())
                         return@addSnapshotListener
                     }
-                    val wins = snapshot?.documents
-                        ?.flatMap { doc ->
-                            @Suppress("UNCHECKED_CAST")
-                            (doc.get("winnerIds") as? List<*>)?.mapNotNull { it as? String }
-                                .orEmpty()
-                        }
-                        .orEmpty()
-                        .groupingBy { it }
-                        .eachCount()
-                        .entries
-                        .sortedByDescending { it.value }
-                        .map { RankingEntry(name = it.key, winCount = it.value) }
-                    trySend(wins)
+                    val sessions = snapshot?.documents.orEmpty().map { doc ->
+                        RankingSessionSlice(
+                            participantNames = firestoreNameList(doc.get("participantIds")),
+                            winnerNames = firestoreNameList(doc.get("winnerIds"))
+                        )
+                    }
+                    trySend(aggregateRanking(sessions))
                 }
             awaitClose { registration.remove() }
         }

@@ -2,6 +2,9 @@ package com.dept.unsujoeunnal.data.repository
 
 import com.dept.unsujoeunnal.data.model.RankingEntry
 import com.dept.unsujoeunnal.utils.Period
+import com.dept.unsujoeunnal.utils.RankingSessionSlice
+import com.dept.unsujoeunnal.utils.aggregateRanking
+import com.dept.unsujoeunnal.utils.firestoreNameList
 import com.dept.unsujoeunnal.utils.periodRange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -33,22 +36,19 @@ class NationalRankingRepository(
                         }.distinct()
 
                         val optInGroups = loadOptInGroups(groupCodes)
-                        val wins = docs.mapNotNull { doc ->
+                        val sessions = docs.mapNotNull { doc ->
                             val groupCode = doc.reference.parent.parent?.id ?: return@mapNotNull null
                             val meta = optInGroups[groupCode] ?: return@mapNotNull null
                             if (!meta.optIn) return@mapNotNull null
-                            @Suppress("UNCHECKED_CAST")
-                            val winners = (doc.get("winnerIds") as? List<*>)
-                                ?.mapNotNull { it as? String }
-                                .orEmpty()
-                            winners.map { "${meta.groupName}_$it" }
-                        }.flatten()
-                            .groupingBy { it }
-                            .eachCount()
-                            .entries
-                            .sortedByDescending { it.value }
-                            .map { RankingEntry(name = it.key, winCount = it.value) }
-                        trySend(wins)
+                            val prefix = "${meta.groupName}_"
+                            RankingSessionSlice(
+                                participantNames = firestoreNameList(doc.get("participantIds"))
+                                    .map { "$prefix$it" },
+                                winnerNames = firestoreNameList(doc.get("winnerIds"))
+                                    .map { "$prefix$it" }
+                            )
+                        }
+                        trySend(aggregateRanking(sessions))
                     } catch (_: Exception) {
                         trySend(emptyList())
                     }

@@ -12,10 +12,12 @@ service cloud.firestore {
         // 일반 관리자 편집(이관코드 발급, 옵트인 토글 등): adminToken 값 불변
         request.resource.data.adminToken == resource.data.adminToken
         ||
-        // 관리자 이관 승계: 유효한(만료 전) 이관코드가 걸려 있던 경우에만 새 토큰으로 교체 허용
-        (resource.data.transferCode != null
-          && resource.data.transferExpiresAt > request.time
-          && request.resource.data.transferCode == null)
+        // 관리자 이관 승계: 유효한(만료 전) 이관코드가 걸려 있던 경우에만 새 토큰으로 교체 허용.
+        // 승계 쓰기는 transferCode를 삭제한다. 없는 키를 request.resource.data.transferCode로
+        // 읽으면 규칙 평가가 실패해 PERMISSION_DENIED가 되므로 키 존재 여부로 확인한다.
+        (resource.data.get('transferCode', null) != null
+          && resource.data.get('transferExpiresAt', null) > request.time
+          && !('transferCode' in request.resource.data))
       );
       allow delete: if false; // 그룹 삭제는 앱 기능으로 제공하지 않음(운영자 수동 처리)
     }

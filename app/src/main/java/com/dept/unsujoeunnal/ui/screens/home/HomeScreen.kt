@@ -68,6 +68,14 @@ fun HomeScreen(
             )
             add(
                 MenuCardSpec(
+                    label = "결과 수기 등록",
+                    icon = { MenuCardEmojiIcon("📝") },
+                    accentColor = PastelBlue,
+                    onClick = { navController.navigate(Routes.MANUAL_RESULT) }
+                )
+            )
+            add(
+                MenuCardSpec(
                     label = "랭킹",
                     icon = { MenuCardEmojiIcon("🏆") },
                     accentColor = PastelBlue,

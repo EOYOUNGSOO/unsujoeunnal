@@ -38,6 +38,7 @@ import com.dept.unsujoeunnal.ui.screens.onboarding.GroupSelectScreen
 import com.dept.unsujoeunnal.ui.screens.onboarding.OnboardingScreen
 import com.dept.unsujoeunnal.ui.screens.ranking.RankingScreen
 import com.dept.unsujoeunnal.ui.screens.record.DailyRecordScreen
+import com.dept.unsujoeunnal.ui.screens.record.ManualResultScreen
 import com.dept.unsujoeunnal.ui.screens.settings.SettingsScreen
 import com.dept.unsujoeunnal.ui.screens.stats.DepartmentStatsScreen
 import kotlinx.coroutines.flow.first
@@ -146,6 +147,9 @@ fun UnsujoeunnalNavGraph(
 
         composable(Routes.DAILY_RECORD) {
             DailyRecordScreen(navController = navController)
+        }
+        composable(Routes.MANUAL_RESULT) {
+            ManualResultScreen(navController = navController)
         }
         composable(Routes.RANKING) {
             RankingScreen(navController = navController)

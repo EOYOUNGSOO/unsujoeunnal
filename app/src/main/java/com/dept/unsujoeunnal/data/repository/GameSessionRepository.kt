@@ -2,6 +2,8 @@ package com.dept.unsujoeunnal.data.repository
 
 import com.dept.unsujoeunnal.data.model.GameSessionData
 import com.dept.unsujoeunnal.data.model.GameSessionSummary
+import com.dept.unsujoeunnal.utils.AppZoneId
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
 
 class GameSessionRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -47,6 +50,71 @@ class GameSessionRepository(
                         "createdByUid" to uid
                     )
                 ).await()
+            Result.success(ref.id)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * 앱 밖에서 한 게임 결과를 새 gameSessions 문서로만 추가한다.
+     * 기존 문서는 읽거나 수정하지 않는다.
+     *
+     * [playedAt]이 null이면 오늘 시각으로 서버 타임스탬프를 쓰고,
+     * 값이 있으면 그 시각을 새 문서에만 넣는다.
+     * manualEntry 필드는 이 경로에서 만드는 문서에만 있다.
+     */
+    suspend fun uploadManualGameSession(
+        groupCode: String,
+        session: GameSessionData,
+        playedAt: Timestamp? = null
+    ): Result<String> {
+        if (groupCode.isBlank()) {
+            return Result.failure(IllegalArgumentException("그룹 정보가 없습니다."))
+        }
+        if (session.participantIds.size < 2) {
+            return Result.failure(IllegalArgumentException("참가자는 2명 이상이어야 합니다."))
+        }
+        if (session.winnerIds.isEmpty()) {
+            return Result.failure(IllegalArgumentException("당첨자를 1명 이상 선택해주세요."))
+        }
+        if (!session.participantIds.containsAll(session.winnerIds)) {
+            return Result.failure(IllegalArgumentException("당첨자는 참가자 중에서만 선택할 수 있습니다."))
+        }
+        if (playedAt != null) {
+            val endOfToday = LocalDate.now(AppZoneId)
+                .atTime(23, 59, 59)
+                .atZone(AppZoneId)
+                .toInstant()
+            if (playedAt.toDate().toInstant().isAfter(endOfToday)) {
+                return Result.failure(IllegalArgumentException("미래 날짜는 등록할 수 없습니다."))
+            }
+        }
+        return try {
+            val uidResult = authRepository.ensureAnonymousSignIn()
+            val uid = uidResult.getOrElse { return Result.failure(it) }
+                .ifBlank { return Result.failure(IllegalStateException("익명 인증 uid가 없습니다.")) }
+
+            val payload = hashMapOf<String, Any?>(
+                "gameName" to session.gameName,
+                "playedAt" to (playedAt ?: FieldValue.serverTimestamp()),
+                "participantIds" to session.participantIds,
+                "characterMap" to session.characterMap,
+                "winnerCount" to session.winnerCount,
+                "prizeMode" to session.prizeMode.name,
+                "amounts" to session.amounts.map { (memberId, amount) ->
+                    mapOf("memberId" to memberId, "amount" to amount)
+                },
+                "winnerIds" to session.winnerIds,
+                "tagId" to session.tagId,
+                "createdByUid" to uid,
+                "manualEntry" to true
+            )
+            val ref = firestore.collection("groups")
+                .document(groupCode)
+                .collection("gameSessions")
+                .add(payload)
+                .await()
             Result.success(ref.id)
         } catch (e: Exception) {
             Result.failure(e)

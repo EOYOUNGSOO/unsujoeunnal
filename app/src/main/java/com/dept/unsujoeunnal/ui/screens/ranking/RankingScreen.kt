@@ -31,10 +31,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -50,8 +54,12 @@ import com.dept.unsujoeunnal.ui.screens.game.characterForName
 import com.dept.unsujoeunnal.ui.theme.PastelBlue
 import com.dept.unsujoeunnal.ui.theme.PastelYellow
 import com.dept.unsujoeunnal.utils.Period
+import com.dept.unsujoeunnal.utils.formatHitRate
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
+
+private val RankingRateGreen = Color(0xFF1B8A3E)
+private val RankingRateGreenDark = Color(0xFF7DCEA0)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,13 +230,28 @@ private fun RankingRow(rank: Int, entry: RankingEntry) {
             Text(
                 text = entry.name,
                 modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge
             )
-            Text(
-                text = "${entry.winCount}회",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.secondary
-            )
+            Column(
+                modifier = Modifier.padding(start = 8.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = "당첨율 ${formatHitRate(entry.winCount, entry.playCount)}",
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSystemInDarkTheme()) RankingRateGreenDark else RankingRateGreen
+                )
+                Text(
+                    text = "${entry.winCount}회/${entry.playCount}게임",
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
         }
     }
 }

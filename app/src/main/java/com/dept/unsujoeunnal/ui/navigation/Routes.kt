@@ -14,6 +14,7 @@ object Routes {
     const val RESULT = "result"
 
     const val DAILY_RECORD = "daily_record"
+    const val MANUAL_RESULT = "manual_result"
     const val RANKING = "ranking"
     const val DEPARTMENT_STATS = "department_stats"
 
